@@ -30,7 +30,7 @@ public class AttributeDTO {
         this.format = format;
     }
 
-    // Getters y Setters (Obligatorios para que Gson/Spring los conviertan a JSON)
+    // Getters y Setters (Obligatorios para que Spring los convierta a JSON)
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
 

@@ -62,29 +62,6 @@ section h2 {
     gap: 10px;
 }
 
-/* ===== ENLACE ===== */
-a {
-    display: inline-block;
-    background: #edf2f7;
-    color: #2b6cb0;
-    padding: 10px 18px;
-    border-radius: 30px;
-    text-decoration: none;
-    font-weight: 500;
-    font-size: 0.95rem;
-    transition: all 0.3s ease;
-    border: 1px solid #e2e8f0;
-    margin-bottom: 10px;
-}
-
-a:hover {
-    background: #2b6cb0;
-    color: white;
-    border-color: #2b6cb0;
-    transform: scale(1.02);
-    box-shadow: 0 4px 12px rgba(43, 108, 176, 0.3);
-}
-
 /* ===== FORMULARIOS ===== */
 form {
     display: flex;
@@ -298,12 +275,6 @@ button:active {
     button {
         width: 100%;
         align-self: center;
-    }
-
-    a {
-        text-align: center;
-        font-size: 0.85rem;
-        padding: 10px 14px;
     }
 
     input[type="file"] {

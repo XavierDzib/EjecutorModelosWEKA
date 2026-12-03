@@ -36,16 +36,4 @@ public class ModelManager {
         // Traducir la estructura nativa de WEKA al listado DTO para el Frontend
         return MetadataTransformer.transform(estructura);
     }
-
-    /**
-     * Permite consultar la estructura del modelo que se encuentra activo en memoria.
-     * Útil si el frontend se recarga y necesita volver a pintar el formulario.
-     */
-    public List<AttributeDTO> getCurrentModelMetadata() {
-        Instances estructura = wekaCore.getReferenceStructure();
-        if (estructura == null) {
-            return List.of(); // Devuelve lista vacía si aún no se ha cargado ningún modelo
-        }
-        return MetadataTransformer.transform(estructura);
-    }
 }
