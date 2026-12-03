@@ -23,8 +23,6 @@ Está diseñado para ser **genérico**, adaptable a cualquier modelo de clasific
 
 ---
 
-## 🚀 ¿Cómo ejecutarlo?
-
 ### Antes de empezar: verifica Java
 
 ```bash
