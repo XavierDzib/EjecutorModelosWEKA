@@ -77,10 +77,10 @@ public class WekaCore {
         } else if (this.model instanceof Clusterer) {
             Clusterer clusterer = (Clusterer) this.model;
             // Índice del cluster al que pertenece la instancia, traducido a información legible
-            int clusterIndex = clusterer.clusterInstance(instance);
+            int clusterIndex = ClusterInterpreter.assignCluster(clusterer, instance);
             return new PredictionResultDTO(
                     ClusterInterpreter.describeCluster(clusterIndex, this.clusterLabels),
-                    ClusterInterpreter.getProbabilities(clusterer, instance, this.clusterLabels),
+                    ClusterInterpreter.getProbabilities(clusterer, instance, clusterIndex, this.clusterLabels),
                     ClusterInterpreter.findOutOfRangeWarnings(clusterer, instance, clusterIndex));
         }
 

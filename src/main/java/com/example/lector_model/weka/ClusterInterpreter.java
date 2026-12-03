@@ -50,6 +50,20 @@ public class ClusterInterpreter {
     }
 
     /**
+     * Decide a qué clúster pertenece la instancia. Si es un SimpleKMeans entrenado con la columna
+     * de etiqueta y esa columna llega vacía (el formulario la oculta), se ignora al medir distancias;
+     * así WEKA no la rellena con el valor más común y no inclina el resultado. En los demás casos
+     * se usa la asignación normal de WEKA.
+     */
+    public static int assignCluster(Clusterer clusterer, Instance instance) throws Exception {
+        Attribute etiqueta = findLabelAttribute(instance.dataset());
+        if (clusterer instanceof SimpleKMeans && etiqueta != null && instance.isMissing(etiqueta)) {
+            return nearestCentroidIgnoringLabel((SimpleKMeans) clusterer, instance, etiqueta);
+        }
+        return clusterer.clusterInstance(instance);
+    }
+
+    /**
      * Arma el texto principal del resultado: "Iris-setosa (clúster 1)" o "Clúster 1" si no hay nombre.
      */
     public static String describeCluster(int clusterIndex, String[] labels) {
@@ -62,8 +76,11 @@ public class ClusterInterpreter {
     /**
      * Devuelve el porcentaje de pertenencia a cada clúster, ordenado por número de clúster.
      */
-    public static Map<String, Double> getProbabilities(Clusterer clusterer, Instance instance, String[] labels) throws Exception {
-        double[] distribucion = clusterer.distributionForInstance(instance);
+    public static Map<String, Double> getProbabilities(Clusterer clusterer, Instance instance, int clusterIndex, String[] labels) throws Exception {
+        // SimpleKMeans no reparte probabilidades: el 100 % va al clúster asignado
+        double[] distribucion = (clusterer instanceof SimpleKMeans)
+                ? oneHotDistribution(clusterer.numberOfClusters(), clusterIndex)
+                : clusterer.distributionForInstance(instance);
         Map<String, Double> probabilidades = new LinkedHashMap<>();
 
         for (int i = 0; i < distribucion.length; i++) {
@@ -114,6 +131,39 @@ public class ClusterInterpreter {
             }
         }
         return null;
+    }
+
+    /**
+     * Busca el centroide más cercano sin tomar en cuenta la etiqueta: para medir contra cada
+     * centroide, a la copia de la instancia se le pone la misma etiqueta que ese centroide,
+     * de modo que esa columna nunca suma distancia.
+     */
+    private static int nearestCentroidIgnoringLabel(SimpleKMeans kMeans, Instance instance, Attribute etiqueta) {
+        Instances centroides = kMeans.getClusterCentroids();
+        int mejor = 0;
+        double menorDistancia = Double.MAX_VALUE;
+
+        for (int c = 0; c < centroides.numInstances(); c++) {
+            Instance centroide = centroides.instance(c);
+            Instance copia = (Instance) instance.copy();
+            copia.setValue(etiqueta, centroide.value(etiqueta));
+
+            double distancia = kMeans.getDistanceFunction().distance(copia, centroide);
+            if (distancia < menorDistancia) {
+                menorDistancia = distancia;
+                mejor = c;
+            }
+        }
+        return mejor;
+    }
+
+    /**
+     * Distribución con 100 % en el clúster indicado y 0 % en los demás.
+     */
+    private static double[] oneHotDistribution(int numClusters, int clusterIndex) {
+        double[] distribucion = new double[numClusters];
+        distribucion[clusterIndex] = 1.0;
+        return distribucion;
     }
 
     /**
