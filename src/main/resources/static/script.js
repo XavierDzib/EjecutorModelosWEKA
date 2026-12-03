@@ -87,14 +87,20 @@ function renderizarFormularioDinamico(atributos) {
 
         // Bifurcar la creación del elemento HTML según el tipo de dato web estandarizado
         if (attr.type === 'numeric') {
-            // Requerimiento Numérico: Generar un <input type="number"> con validación nativa
-            const inputNumeric = document.createElement('input');
-            inputNumeric.type = 'number';
-            inputNumeric.step = 'any'; // Permite decimales continuos flotantes
-            inputNumeric.id = attr.name;
-            inputNumeric.name = attr.name;
-            inputNumeric.required = true; // Validación nativa para evitar nulos
+            // Requerimiento Numérico: campo de texto para que el navegador no borre la coma ("5,1" -> "51");
+            // la validación la hace validarCampos() antes de enviar
+            const inputNumeric = crearCampoTexto(attr.name, 'Ej. 5.1');
+            inputNumeric.inputMode = 'decimal'; // En celulares muestra el teclado numérico
+            inputNumeric.dataset.tipo = 'numeric';
             grupoDiv.appendChild(inputNumeric);
+
+        } else if (attr.type === 'date') {
+            // Fecha: se escribe como texto con el formato que espera el modelo
+            grupoDiv.appendChild(crearCampoTexto(attr.name, `Formato: ${attr.format}`));
+
+        } else if (attr.type === 'text') {
+            // Texto libre (atributos string del modelo)
+            grupoDiv.appendChild(crearCampoTexto(attr.name, 'Escribe el texto'));
 
         } else if (attr.type === 'nominal') {
             // Requerimiento Categórico/Nominal: Generar un elemento de selección <select>
@@ -129,10 +135,91 @@ function renderizarFormularioDinamico(atributos) {
 }
 
 /**
+ * FUNCIÓN: Crea un <input type="text"> obligatorio con su texto de ayuda
+ * @param {string} nombre Nombre del atributo en WEKA
+ * @param {string} ayuda Texto gris que se ve dentro del campo vacío
+ */
+function crearCampoTexto(nombre, ayuda) {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.id = nombre;
+    input.name = nombre;
+    input.placeholder = ayuda;
+    input.required = true; // Validación nativa para evitar nulos
+    return input;
+}
+
+/**
+ * FUNCIÓN: Cambia la coma decimal por punto si es la única coma y no hay punto ("5,1" -> "5.1")
+ * @param {string} valor Texto escrito por el usuario
+ */
+function normalizarDecimal(valor) {
+    const texto = valor.trim();
+    const unaSolaComa = texto.indexOf(',') !== -1 && texto.indexOf(',') === texto.lastIndexOf(',');
+    return (unaSolaComa && !texto.includes('.')) ? texto.replace(',', '.') : texto;
+}
+
+/**
+ * FUNCIÓN: Indica si un texto es un número válido (acepta "5.1", "5,1", "-2", "1e3")
+ * @param {string} valor Texto ya normalizado
+ */
+function esNumeroValido(valor) {
+    return valor !== '' && Number.isFinite(Number(valor));
+}
+
+/**
+ * FUNCIÓN: Revisa los campos numéricos, corrige la coma decimal y marca los que tengan error
+ * @returns {boolean} true si todos los campos son válidos
+ */
+function validarCampos() {
+    limpiarErrores();
+    let todoValido = true;
+
+    contenedorCampos.querySelectorAll('input[data-tipo="numeric"]').forEach(input => {
+        const valor = normalizarDecimal(input.value);
+        if (esNumeroValido(valor)) {
+            input.value = valor; // Se envía ya con punto decimal
+        } else {
+            mostrarErrorCampo(input, `El campo ${input.name} debe ser un número, por ejemplo 5.1`);
+            todoValido = false;
+        }
+    });
+
+    return todoValido;
+}
+
+/**
+ * FUNCIÓN: Muestra un mensaje de error en rojo debajo del campo indicado
+ * @param {HTMLElement} input Campo con el problema
+ * @param {string} mensaje Texto que verá el usuario
+ */
+function mostrarErrorCampo(input, mensaje) {
+    const error = document.createElement('small');
+    error.className = 'error-campo';
+    error.textContent = mensaje;
+    input.classList.add('campo-invalido');
+    input.parentElement.appendChild(error);
+}
+
+/**
+ * FUNCIÓN: Quita todos los mensajes de error que se mostraron antes
+ */
+function limpiarErrores() {
+    contenedorCampos.querySelectorAll('.error-campo').forEach(error => error.remove());
+    contenedorCampos.querySelectorAll('.campo-invalido').forEach(input => input.classList.remove('campo-invalido'));
+}
+
+/**
  * EVENTO 2: Envío de respuestas del formulario para procesar la predicción (/predecir)
  */
 formPrediccion.addEventListener('submit', async (e) => {
     e.preventDefault();
+
+    // Si algún campo está mal escrito, se marca en el formulario y no se envía nada
+    if (!validarCampos()) {
+        seccionResultado.style.display = 'none';
+        return;
+    }
 
     // Capturar de forma automática los datos estructurados del formulario
     const formDataObj = new FormData(formPrediccion);

@@ -113,11 +113,8 @@ public class WekaCore {
             if (valueStr == null || valueStr.trim().isEmpty()) {
                 instance.setMissing(attr);
             } else {
-                if (attr.isNumeric()) {
-                    instance.setValue(attr, Double.parseDouble(valueStr));
-                } else {
-                    instance.setValue(attr, valueStr);
-                }
+                // Convierte según el tipo (número, fecha, opción o texto) con mensajes claros si falla
+                ConvertidorValores.asignarValor(instance, attr, valueStr);
             }
         }
 

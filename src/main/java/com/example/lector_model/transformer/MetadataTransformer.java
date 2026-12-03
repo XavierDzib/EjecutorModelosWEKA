@@ -37,7 +37,12 @@ public class MetadataTransformer {
             String type;
 
             // Identificar el tipo de dato adaptándolo a estándares web
-            if (attr.isNumeric()) {
+            // Las fechas van primero porque WEKA también las considera numéricas
+            if (attr.isDate()) {
+                type = "date";
+                dtoList.add(new AttributeDTO(name, type, null, attr.getDateFormat()));
+
+            } else if (attr.isNumeric()) {
                 type = "numeric";
                 dtoList.add(new AttributeDTO(name, type));
                 
@@ -52,7 +57,7 @@ public class MetadataTransformer {
                 dtoList.add(new AttributeDTO(name, type, options));
                 
             } else {
-                // Manejo opcional por si el modelo incluye fechas, texto plano, etc.
+                // Texto libre (string) u otros tipos: se piden como texto
                 type = "text";
                 dtoList.add(new AttributeDTO(name, type));
             }

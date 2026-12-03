@@ -63,6 +63,9 @@ public class ApiController {
             // Delegamos los datos al motor analítico para computar el resultado conceptual
             PredictionResultDTO resultadoPrediccion = wekaCore.predict(datosFormulario);
             return ResponseEntity.ok(resultadoPrediccion);
+        } catch (IllegalArgumentException e) {
+            // Dato mal escrito por el usuario: se devuelve solo el mensaje claro, sin detalles técnicos
+            return ResponseEntity.badRequest().body(e.getMessage());
         } catch (Exception e) {
             e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
