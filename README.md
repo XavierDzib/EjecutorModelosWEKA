@@ -17,18 +17,41 @@ Está diseñado para ser **genérico**, adaptable a cualquier modelo de clasific
 
 ## ⚙️ Requisitos para ejecutar
 
-- **Java JDK 11 o superior**
-- **Maven**
+- **Java JDK 21 o superior**
+- **Internet en la primera ejecución**
 - **WEKA**
 
 ---
 
 ## 🚀 ¿Cómo ejecutarlo?
 
-```bash
-# Clonar o descargar el proyecto
-# Compilar con Maven
-mvn clean install
+### Antes de empezar: verifica Java
 
-# Ejecutar la aplicación
-mvn spring-boot:run
+```bash
+java -version
+javac -version
+```
+
+Ambos deben mostrar **21 o superior**. Si el comando no existe o la versión es menor:
+
+1. Instala un JDK 21.
+2. Configura la variable `JAVA_HOME` con la carpeta del JDK y agrega su subcarpeta `bin` al `PATH`.
+3. Cierra la terminal, abre otra y repite la verificación.
+
+Después, clona o descarga el proyecto
+
+## 🚀 ¿Cómo ejecutarlo?
+
+Abre una terminal en la carpeta donde está `pom.xml`.
+
+```bash
+# Windows (PowerShell)
+.\mvnw.cmd spring-boot:run
+
+# Mac o Linux
+sh mvnw spring-boot:run
+```
+
+Abre <http://localhost:8080> y carga tu modelo.
+
+Para detener la app, presiona `Ctrl + C`.
