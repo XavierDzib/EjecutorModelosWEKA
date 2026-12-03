@@ -2,6 +2,7 @@ package com.example.lector_model.api;
 
 import com.example.lector_model.model.ModelManager;
 import com.example.lector_model.transformer.AttributeDTO;
+import com.example.lector_model.transformer.PredictionResultDTO;
 import com.example.lector_model.weka.WekaCore;
 
 import org.springframework.http.HttpStatus;
@@ -60,7 +61,7 @@ public class ApiController {
             }
 
             // Delegamos los datos al motor analítico para computar el resultado conceptual
-            String resultadoPrediccion = wekaCore.predict(datosFormulario);
+            PredictionResultDTO resultadoPrediccion = wekaCore.predict(datosFormulario);
             return ResponseEntity.ok(resultadoPrediccion);
         } catch (Exception e) {
             e.printStackTrace();

@@ -7,6 +7,8 @@ import weka.clusterers.Clusterer;
 import weka.core.DenseInstance;
 import weka.core.Instance;
 
+import com.example.lector_model.transformer.PredictionResultDTO;
+
 import org.springframework.stereotype.Component;
 
 import java.io.InputStream;
@@ -18,6 +20,7 @@ public class WekaCore {
     // Variables de estado en memoria (se sobreescriben al cargar un nuevo modelo)
     private Object model; // Permite almacenar Classifier o Clusterer
     private Instances referenceStructure;
+    private String[] clusterLabels; // Nombre de cada clúster (null si no se puede deducir)
 
     /**
      * Carga el archivo .model binario en memoria usando WEKA.
@@ -46,13 +49,18 @@ public class WekaCore {
             // Si es un Clusterer, no existe atributo clase predictora
             this.referenceStructure.setClassIndex(-1);
         }
+
+        // Los nombres de los clústeres se calculan una sola vez, al cargar el modelo
+        this.clusterLabels = (this.model instanceof Clusterer)
+                ? ClusterInterpreter.buildClusterLabels((Clusterer) this.model, this.referenceStructure)
+                : null;
     }
 
     /**
      * Recibe una instancia de datos ya preparada con los valores del formulario
      * y utiliza el clasificador en memoria para predecir el resultado.
      */
-    public String makePrediction(Instance instance) throws Exception {
+    public PredictionResultDTO makePrediction(Instance instance) throws Exception {
         if (!isModelLoaded()) {
             throw new IllegalStateException("No hay ningún modelo cargado en memoria.");
         }
@@ -62,15 +70,18 @@ public class WekaCore {
             double classValueIndex = classifier.classifyInstance(instance);
 
             if (this.referenceStructure.classAttribute() != null && this.referenceStructure.classAttribute().isNominal()) {
-                return this.referenceStructure.classAttribute().value((int) classValueIndex);
+                return new PredictionResultDTO(this.referenceStructure.classAttribute().value((int) classValueIndex));
             } else {
-                return String.valueOf(classValueIndex);
+                return new PredictionResultDTO(String.valueOf(classValueIndex));
             }
         } else if (this.model instanceof Clusterer) {
             Clusterer clusterer = (Clusterer) this.model;
-            // Retorna el índice del cluster al que pertenece la instancia
+            // Índice del cluster al que pertenece la instancia, traducido a información legible
             int clusterIndex = clusterer.clusterInstance(instance);
-            return "Cluster asignado: " + clusterIndex;
+            return new PredictionResultDTO(
+                    ClusterInterpreter.describeCluster(clusterIndex, this.clusterLabels),
+                    ClusterInterpreter.getProbabilities(clusterer, instance, this.clusterLabels),
+                    ClusterInterpreter.findOutOfRangeWarnings(clusterer, instance, clusterIndex));
         }
 
         throw new IllegalStateException("Tipo de modelo no soportado.");
@@ -80,7 +91,7 @@ public class WekaCore {
     * Recibe el mapa del controlador, construye la Instance de WEKA,
     * delega la ejecución del método makePrediction y la devuelve.
     */
-    public String predict(Map<String, String> dataInput) throws Exception {
+    public PredictionResultDTO predict(Map<String, String> dataInput) throws Exception {
         if (!isModelLoaded()) {
             throw new IllegalStateException("No hay un modelo cargado en memoria.");
         }

@@ -12,6 +12,7 @@ const contenedorCampos = document.getElementById('contenedor-campos');
 
 const seccionResultado = document.getElementById('seccion-resultado');
 const textoResultado = document.getElementById('texto-resultado');
+const detalleResultado = document.getElementById('detalle-resultado');
 
 /**
  * EVENTO 1: Envío del archivo .model al Backend (/cargar)
@@ -160,14 +161,80 @@ formPrediccion.addEventListener('submit', async (e) => {
             throw new Error(mensajeErrorBackend || `Error en el cálculo: ${response.status}`);
         }
 
-        // El backend responde con un String puro representativo de la clasificación humana
-        const resultadoFinal = await response.text();
+        // El backend responde con un PredictionResultDTO (resultado, probabilidades y avisos)
+        const resultadoFinal = await response.json();
         
         // Desplegar el veredicto en la zona de resultados
-        textoResultado.textContent = resultadoFinal;
+        renderizarResultado(resultadoFinal);
 
     } catch (error) {
         console.error(error);
+        detalleResultado.innerHTML = '';
         textoResultado.textContent = `Error en predicción: ${error.message}`;
     }
 });
+
+/**
+ * FUNCIÓN: Muestra el resultado principal y, si existen, los avisos y las probabilidades
+ * @param {Object} resultado PredictionResultDTO devuelto por el backend
+ */
+function renderizarResultado(resultado) {
+    textoResultado.textContent = resultado.resultado;
+    detalleResultado.innerHTML = '';
+
+    // Avisos sobre valores fuera de lo que conoce el modelo
+    if (resultado.avisos && resultado.avisos.length > 0) {
+        detalleResultado.appendChild(crearCajaAvisos(resultado.avisos));
+    }
+
+    // Tabla de probabilidades por clúster (solo modelos de clustering)
+    if (resultado.probabilidades) {
+        detalleResultado.appendChild(crearTablaProbabilidades(resultado.probabilidades));
+    }
+}
+
+/**
+ * FUNCIÓN: Construye la caja de advertencia con un renglón por valor sospechoso
+ * @param {Array} avisos Lista de textos devueltos por el backend
+ */
+function crearCajaAvisos(avisos) {
+    const caja = document.createElement('div');
+    caja.className = 'aviso-resultado';
+
+    const titulo = document.createElement('p');
+    titulo.textContent = '⚠️ Estos valores están muy fuera de lo que conoce el modelo; el resultado puede no ser confiable:';
+    caja.appendChild(titulo);
+
+    const lista = document.createElement('ul');
+    avisos.forEach(aviso => {
+        const elemento = document.createElement('li');
+        elemento.textContent = aviso;
+        lista.appendChild(elemento);
+    });
+    caja.appendChild(lista);
+    return caja;
+}
+
+/**
+ * FUNCIÓN: Construye una tabla simple "Grupo | Probabilidad"
+ * @param {Object} probabilidades Mapa nombre del clúster -> porcentaje
+ */
+function crearTablaProbabilidades(probabilidades) {
+    const tabla = document.createElement('table');
+    tabla.className = 'tabla-probabilidades';
+    tabla.innerHTML = '<thead><tr><th>Grupo</th><th>Probabilidad</th></tr></thead>';
+
+    const cuerpo = document.createElement('tbody');
+    Object.entries(probabilidades).forEach(([grupo, porcentaje]) => {
+        const fila = document.createElement('tr');
+        const celdaGrupo = document.createElement('td');
+        const celdaPorcentaje = document.createElement('td');
+        celdaGrupo.textContent = grupo;
+        celdaPorcentaje.textContent = `${porcentaje} %`;
+        fila.append(celdaGrupo, celdaPorcentaje);
+        cuerpo.appendChild(fila);
+    });
+
+    tabla.appendChild(cuerpo);
+    return tabla;
+}

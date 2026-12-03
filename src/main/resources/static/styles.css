@@ -226,6 +226,37 @@ button:active {
     color: #1a202c;
 }
 
+/* Avisos y probabilidades del resultado (modelos de clustering) */
+.aviso-resultado {
+    margin-top: 15px;
+    padding: 10px 15px;
+    background: #fefcbf;
+    border-left: 5px solid #d69e2e;
+    border-radius: 8px;
+    color: #744210;
+}
+
+.aviso-resultado ul {
+    margin: 6px 0 0 20px;
+}
+
+.tabla-probabilidades {
+    margin-top: 15px;
+    border-collapse: collapse;
+    min-width: 280px;
+}
+
+.tabla-probabilidades th,
+.tabla-probabilidades td {
+    padding: 6px 12px;
+    border-bottom: 1px solid #cbd5e0;
+    text-align: left;
+}
+
+.tabla-probabilidades td:last-child {
+    text-align: right;
+}
+
 /* ===== RESPONSIVE ===== */
 @media (max-width: 640px) {
     body {
